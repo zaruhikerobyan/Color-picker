@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Color picker test - Variant 2</title>
+<meta name="claude:search" content="A clickable mobile prototype of a photo editor's text color tool, used for usability testing. Tap the plus button in the color row to open a color picker, choose a color and apply it to the text on the canvas. Dark editor interface with a color palette, toolbar and a color picker panel.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--pink:#ff47ff;--sel:#e859b4;--line:#3b3b3b;--panel:#121212;--txt:#e0e0e0}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#0a0a0a;overflow:hidden;overscroll-behavior:none}
+body{font:500 14px/20px Outfit,system-ui,sans-serif;color:#fff;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+svg{display:block}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+#phone{position:relative;background:#1f1f1f;overflow:hidden;transform-origin:center center;display:flex;flex-direction:column}
+#stage.framed #phone{border-radius:44px;box-shadow:0 0 0 10px #222,0 30px 80px #000}
+</style>
+</head>
+<body>
+<div id="stage"><div id="phone">
+
+<style>
+.top{background:#121212;display:flex;justify-content:space-between;padding:0 12px;flex:none}
+.top .grp{display:flex}
+.ib{width:40px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:8px}
+.ib svg{width:20px;height:20px}
+.work{flex:1;display:flex;align-items:center;justify-content:center;padding:16px}
+.canvas{width:min(343px,100%);aspect-ratio:1;background:#fff;display:flex;align-items:center;justify-content:center;position:relative}
+.sample{font:700 46px/1.05 Outfit,sans-serif;text-align:center;padding:8px 14px;outline:1px dashed #9a9a9a;outline-offset:2px}
+</style>
+<div class="top">
+  <button class="ib" aria-label="Close"><svg viewBox="0 0 20 20" fill="none" stroke="#e0e0e0" stroke-width="1.6" stroke-linecap="round"><path d="M4 4l12 12M16 4L4 16"/></svg></button>
+  <div class="grp">
+    <button class="ib" aria-label="Undo"><svg viewBox="0 0 20 20" fill="none" stroke="#e0e0e0" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4L3.5 7.5 7 11"/><path d="M3.5 7.5H12a4.5 4.5 0 010 9H9"/></svg></button>
+    <button class="ib" aria-label="Redo"><svg viewBox="0 0 20 20" fill="none" stroke="#e0e0e0" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13 4l3.5 3.5L13 11"/><path d="M16.5 7.5H8a4.5 4.5 0 000 9h3"/></svg></button>
+    <button class="ib" aria-label="Eraser"><svg viewBox="0 0 20 20" fill="none" stroke="#e0e0e0" stroke-width="1.6" stroke-linejoin="round"><rect x="3" y="7" width="14" height="7" rx="3.5" transform="rotate(-40 10 10.5)"/><path d="M8.3 6.3l5.4 6.4" /></svg></button>
+  </div>
+  <button class="ib" aria-label="Done"><svg viewBox="0 0 20 20" fill="none" stroke="#e0e0e0" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 10.5l4.2 4L16.5 5.5"/></svg></button>
+</div>
+<div class="work"><div class="canvas"><div class="sample" id="sample">Summer<br>vibes</div><div id="target" style="position:absolute;top:14px;right:14px;width:44px;height:44px;border-radius:50%;display:none"></div></div></div>
+
+<style>
+.bottom{flex:none}
+.pal{background:#0808088f;padding:4px;overflow-x:auto;scrollbar-width:none}
+.pal::-webkit-scrollbar{display:none}
+.palrow{display:flex;gap:12px;width:max-content}
+.addc{width:32px;height:32px;border-radius:8px;background:#000;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;flex:none}
+.pig{width:32px;height:32px;border-radius:8px;border:1px solid var(--line);flex:none;position:relative}
+.pig.on{background:none!important;border-color:var(--sel)}
+.pig.on i{position:absolute;inset:3px;border-radius:4px}
+.pig.new{animation:pop .35s ease-out}
+@keyframes pop{0%{transform:scale(.4)}70%{transform:scale(1.12)}100%{transform:scale(1)}}
+.tabs{background:#121212;padding:4px;display:flex;gap:4px;justify-content:center}
+.tab{height:32px;padding:6px 8px;border-radius:8px;color:var(--txt);font-weight:600}
+.tab.on{background:#2a2a2a;color:#fff}
+.tools{background:#121212;padding:4px 4px 10px;display:flex;gap:4px;align-items:center;overflow:hidden}
+.tool{width:64px;height:52px;flex:none;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:10px;line-height:14px;font-weight:600;color:var(--txt)}
+.tool svg{width:24px;height:24px}
+.tool.on{background:#2a2a2a;color:#fff}
+.div{width:1px;height:52px;background:#303030;flex:none}
+</style>
+<div class="bottom">
+  <div class="pal"><div class="palrow" id="palrow">
+    <button class="addc" id="addColor" aria-label="Add color"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"><path d="M10 3v14M3 10h14"/></svg></button>
+  </div></div>
+  <div class="tabs"><button class="tab on">Color</button><button class="tab">Gradient</button><button class="tab">Texture</button></div>
+  <div class="tools">
+    <button class="tool" aria-label="Add"><svg viewBox="0 0 24 24" fill="none" stroke="#e0e0e0" stroke-width="1.6" stroke-linecap="round"><path d="M12 4v16M4 12h16"/></svg></button>
+    <span class="div"></span>
+    <button class="tool"><svg viewBox="0 0 24 24" fill="none" stroke="#e0e0e0" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path d="M3 20L9.5 4h1L17 20M5.6 14h8.8"/><path d="M17.5 5.5c.4-.9 1.2-1.4 2.2-1.4 1.3 0 2.1.8 2.1 2V10M21.8 7.6c-2.9 0-4.4.6-4.4 1.8 0 .9.7 1.4 1.7 1.4 1.4 0 2.7-.9 2.7-2.4"/></svg>Font</button>
+    <button class="tool"><svg viewBox="0 0 24 24" fill="none" stroke="#e0e0e0" stroke-width="1.5" stroke-linejoin="round"><path d="M4 4h16v4.5h-1.6L17.6 6.6h-3.9V18l2 1.4V20H8.3v-.6l2-1.4V6.6H6.4L5.6 8.5H4z"/></svg>Stroke</button>
+    <button class="tool on"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5.5" fill="#fff"/></svg>Color</button>
+    <button class="tool"><svg viewBox="0 0 24 24" fill="none" stroke="#e0e0e0" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path d="M14.5 4.5l4.9 4.9-8.6 8.6H6v-4.8z"/><path d="M4 20.5h16"/></svg>Highlight</button>
+    <button class="tool"><svg viewBox="0 0 24 24" fill="none" stroke="#e0e0e0" stroke-width="1.5"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M17 10.5a6.5 6.5 0 01-6.5 6.5 6.5 6.5 0 006.9 3.1 6.5 6.5 0 00-.4-9.6z" fill="#e0e0e0"/></svg>Shadow</button>
+    <button class="tool"><svg viewBox="0 0 24 24" fill="none" stroke="#e0e0e0" stroke-width="1.5"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M5 12h14M12 5v14" stroke-dasharray="2 2"/></svg>Resize</button>
+  </div>
+</div>
+
+<style>
+.ov{position:absolute;inset:0;background:#0808088f;opacity:0;pointer-events:none;transition:opacity .2s}
+.ov.show{opacity:1;pointer-events:auto}
+.pk{position:absolute;display:none}
+.pk.show{display:block}
+.trk{position:relative;touch-action:none;cursor:pointer}
+.thumb{position:absolute;top:50%;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;background:#fff;box-shadow:0 1px 4px #0009;pointer-events:none}
+.seg{display:flex;gap:4px;padding:4px;border:1px solid #303030;border-radius:12px;background:#121212}
+.seg button{flex:1;height:32px;border-radius:8px;font-weight:600;color:var(--txt)}
+.seg button.on{background:#2a2a2a;color:#fff}
+.sv{position:relative;border-radius:4px;touch-action:none;cursor:crosshair;background-image:linear-gradient(transparent,#000),linear-gradient(90deg,#fff,transparent)}
+.svc{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #0006;pointer-events:none}
+.hue .bar{position:absolute;left:0;right:0;top:50%;height:8px;margin-top:-4px;border-radius:4px;background:linear-gradient(90deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)}
+.plain .bar{position:absolute;left:0;right:0;top:50%;height:4px;margin-top:-2px;border-radius:4px;background:#3b3b3b}
+.oprow{display:flex;gap:16px;align-items:center;font-weight:600}
+.oprow .trk{flex:1;height:32px}
+.fld{height:32px;border:1px solid var(--line);border-radius:8px;display:flex;align-items:center;gap:2px;padding:0 6px;background:none}
+.fld input{width:100%;background:none;border:0;outline:0;color:#fff;font:500 16px/20px Outfit,sans-serif;padding:0 2px}
+.fld:focus-within{border-color:#7a7a7a}
+.fld b{font-size:11px;font-weight:700;color:#bbb;width:16px;text-align:center}
+.opf{width:58px}
+.opf input{text-align:right;font-size:14px}
+.plab{font-weight:600;margin:0 0 12px}
+.prow{display:flex;gap:9px;overflow-x:auto;scrollbar-width:none;padding:2px}
+.prow::-webkit-scrollbar{display:none}
+.pre{flex:none;width:34px;height:34px;border-radius:8px;border:1px solid var(--line)}
+.pre.on{outline:2px solid var(--sel);outline-offset:1px}
+.apply{display:block;width:100%;height:44px;border-radius:22px;background:var(--pink);color:#000;font:600 16px/20px Outfit,sans-serif}
+</style>
+<div class="ov" id="ov"></div>
+
+<!-- ===== ORIGINAL ===== -->
+<style>
+#pkO{width:254px;height:514px;left:50%;top:50%;margin:-257px 0 0 -127px;background:#0f0f0f;border:1px solid #303030;border-radius:4px;box-shadow:2px 7px 20px #000b;overflow:hidden}
+#pkO .ib{position:absolute;width:32px;height:32px}
+#oPrev{position:absolute;left:54px;top:55px;width:144px;height:32px;border:1px solid #303030;border-radius:4px}
+#oWheel{position:absolute;left:36px;top:99px;width:180px;height:180px;touch-action:none}
+#oRing{position:absolute;inset:0;border-radius:50%;background:conic-gradient(#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00);-webkit-mask:radial-gradient(circle,transparent 69px,#000 70px);mask:radial-gradient(circle,transparent 69px,#000 70px)}
+#oDia{position:absolute;left:46px;top:46px;width:88px;height:88px;transform:rotate(45deg);background-image:linear-gradient(transparent,#000),linear-gradient(90deg,#fff,transparent)}
+.ocur{position:absolute;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;border:1.5px solid #fff;box-shadow:0 0 0 1px #0005;pointer-events:none}
+#oGrid{position:absolute;left:15px;top:291px;width:224px;height:210px;overflow-y:auto;display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start;scrollbar-width:none}
+#oGrid::-webkit-scrollbar{display:none}
+#oGrid .pre{width:32px;height:32px}
+#oSl{position:absolute;left:0;right:0;top:287px;display:none}
+.omode{display:flex;justify-content:center;gap:28px;font-weight:600;font-size:15px;margin-bottom:12px}
+.omode button{color:#8a8a8a;padding:4px}
+.omode button.on{color:#fff}
+.orow{padding:0 10px 4px}
+.orow .lab{display:flex;justify-content:space-between;font-weight:600;font-size:13px;padding:0 12px 0 14px}
+.orow .ctl{display:flex;align-items:center;gap:4px}
+.orow .ctl>button{width:32px;height:32px;display:flex;align-items:center;justify-content:center}
+.orow .trk{flex:1;height:30px}
+.orow .bar{position:absolute;left:0;right:0;top:50%;height:8px;margin-top:-4px;border-radius:4px}
+.orow .thumb{width:24px;height:24px;margin:-12px 0 0 -12px}
+</style>
+<div class="pk" id="pkO" role="dialog" aria-label="Color picker">
+  <button class="ib" id="oX" style="left:11px;top:11px" aria-label="Cancel"><svg viewBox="0 0 20 20" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"><path d="M4 4l12 12M16 4L4 16"/></svg></button>
+  <button class="ib" id="oOk" style="left:209px;top:11px" aria-label="Apply"><svg viewBox="0 0 20 20" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 10.5l4.2 4L16.5 5.5"/></svg></button>
+  <button class="ib" id="oMode" style="left:11px;top:55px" aria-label="Switch view"></button>
+  <div id="oPrev"></div>
+  <div id="oWheel"><div id="oRing"></div><div id="oDia"></div><div class="ocur" id="oHc"></div><div class="ocur" id="oSc"></div></div>
+  <div id="oGrid"></div>
+  <div id="oSl">
+    <div class="omode"><button data-m="hsb" class="on">HSB</button><button data-m="rgb">RGB</button></div>
+    <div id="oRows"></div>
+  </div>
+</div>
+
+<!-- ===== VARIANT 1: bottom sheet ===== -->
+<style>
+#pk1{left:0;right:0;bottom:0;background:#121212;border-radius:16px 16px 0 0;padding:0 16px 18px;transform:translateY(100%);transition:transform .25s ease-out}
+#pk1.up{transform:none}
+#pk1 .in{max-width:343px;margin:0 auto}
+.handle{height:12px;display:flex;align-items:center;justify-content:center}
+.handle i{width:32px;height:4px;border-radius:5px;background:#303030}
+.ph{display:flex;align-items:center;gap:4px;height:32px;margin-top:4px}
+.ph h2{flex:1;margin:0;font:600 16px/24px Outfit,sans-serif}
+.ph .ib{width:32px;height:32px}
+#v1sv{height:208px;margin-top:8px}
+.v1hue{height:32px;margin-top:12px}
+.stack12>*+*{margin-top:12px}
+.vals{display:flex;gap:2px}
+.vals .fld{flex:1}
+</style>
+<div class="pk" id="pk1" role="dialog" aria-label="Choose color"><div class="in">
+  <div class="handle"><i></i></div>
+  <div class="ph">
+    <span class="ib" style="width:32px;height:32px"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"><path d="M8.5 3.5l6.8 6.8-5.6 5.6a1.5 1.5 0 01-2.1 0L3 11.3a1.5 1.5 0 010-2.1z"/><path d="M3.6 10.3h11.2" /><path d="M6 1.5l2.5 2" stroke-linecap="round"/><path d="M17 12.5s1.5 1.8 1.5 2.8a1.5 1.5 0 01-3 0c0-1 1.5-2.8 1.5-2.8z" fill="#fff"/></svg></span>
+    <h2>Choose color</h2>
+    <button class="ib" id="v1X" aria-label="Close"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"><path d="M4 4l12 12M16 4L4 16"/></svg></button>
+  </div>
+  <div class="sv" id="v1sv"><div class="svc"></div></div>
+  <div class="trk hue v1hue" id="v1hue"><div class="bar"></div><div class="thumb"></div></div>
+  <div class="stack12" style="margin-top:12px">
+    <div class="oprow">Opacity<div class="trk plain" id="v1op"><div class="bar"></div><div class="thumb"></div></div><label class="fld opf"><input id="v1opv" inputmode="numeric" aria-label="Opacity percent"></label></div>
+    <div class="seg" id="v1seg"><button data-m="rgb" class="on">RGB</button><button data-m="hsb">HSB</button></div>
+    <div class="vals" id="v1vals"></div>
+  </div>
+  <div style="margin-top:26px"><p class="plab">Presets</p><div class="prow" id="v1pre"></div></div>
+  <button class="apply" id="v1ok" style="margin-top:16px">Apply</button>
+</div></div>
+
+<!-- ===== VARIANT 2: floating card ===== -->
+<style>
+#pk2{left:50%;top:50%;width:327px;transform:translate(-50%,-50%);background:#121212;border:1px solid #303030;border-radius:16px;padding:24px;box-shadow:0 10px 40px #000b}
+#v2X{position:absolute;right:-12px;top:-14px;width:32px;height:32px;border-radius:50%;background:#2a2a2a;border:1px solid #3b3b3b;display:flex;align-items:center;justify-content:center}
+#v2sv{height:100px}
+.v2hue{height:32px}
+.srow .lab{font-weight:600}
+.srow .ctl{display:flex;align-items:center;gap:12px}
+.srow .trk{flex:1;height:32px}
+.srow .bar{position:absolute;left:0;right:0;top:50%;height:4px;margin-top:-2px;border-radius:4px}
+.srow .num{width:28px;text-align:center;font-weight:600}
+</style>
+<div class="pk" id="pk2" role="dialog" aria-label="Choose color">
+  <button id="v2X" aria-label="Close"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><path d="M5 5l10 10M15 5L5 15"/></svg></button>
+  <div class="seg" id="v2seg"><button data-m="rgb" class="on">RGB</button><button data-m="hsb">HSB</button></div>
+  <div class="stack12" style="margin-top:20px">
+    <div class="sv" id="v2sv"><div class="svc"></div></div>
+    <div class="trk hue v2hue" id="v2hue"><div class="bar"></div><div class="thumb"></div></div>
+    <div class="oprow">Opacity<div class="trk plain" id="v2op"><div class="bar"></div><div class="thumb"></div></div><label class="fld opf"><input id="v2opv" inputmode="numeric" aria-label="Opacity percent"></label></div>
+    <div id="v2rgb" class="stack12"></div>
+  </div>
+  <div style="margin-top:20px"><p class="plab">Presets</p><div class="prow" id="v2pre"></div></div>
+  <button class="apply" id="v2ok" style="margin-top:20px">Apply</button>
+</div>
+
+</div></div>
+
+<script>
+{
+const VARIANT='v2';
+const PRESETS=['#000000','#ffffff','#874cea','#515ea6','#5491bf','#66d9d3','#53ae4f','#b1c55b','#f6c846','#f19e3a','#ed764e','#e24a60'];
+const PALETTE=['#000000','#ffffff','#f0d546','#f5c343','#eeac69','#eb6337','#ec3d32','#be2d2d','#be2d6a','#b32dbe'];
+const $=id=>document.getElementById(id);
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+
+/* ---------- colour math ---------- */
+function hsv2rgb(h,s,v){const f=n=>{const k=(n+h/60)%6;return v-v*s*Math.max(0,Math.min(k,4-k,1))};return[f(5),f(3),f(1)].map(x=>Math.round(x*255))}
+function rgb2hsv(r,g,b){r/=255;g/=255;b/=255;const M=Math.max(r,g,b),m=Math.min(r,g,b),d=M-m;let h=0;if(d){h=M===r?((g-b)/d)%6:M===g?(b-r)/d+2:(r-g)/d+4;h*=60;if(h<0)h+=360}return[h,M?d/M:0,M]}
+const hex=([r,g,b])=>'#'+[r,g,b].map(x=>x.toString(16).padStart(2,'0')).join('');
+const hex2rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const rgba=([r,g,b],a)=>`rgba(${r},${g},${b},${a})`;
+
+/* picker state */
+const S={h:262,s:.59,v:.68,a:1};
+const rgb=()=>hsv2rgb(S.h,S.s,S.v);
+const hueHex=()=>hex(hsv2rgb(S.h,1,1));
+function setRGB(r,g,b){const[h,s,v]=rgb2hsv(r,g,b);if(s>0&&v>0)S.h=h;S.s=s;S.v=v}
+
+/* ---------- editor ---------- */
+let current={rgb:[0,0,0],a:1};
+const palrow=$('palrow'),sample=$('sample');
+function swatch(c,a=1){const b=document.createElement('button');b.className='pig';b.style.background=rgba(c,a);b.dataset.c=hex(c);b.dataset.a=a;b.innerHTML='<i></i>';b.querySelector('i').style.background=rgba(c,a);b.setAttribute('aria-label','Color '+hex(c));b.onclick=()=>select(b);return b}
+function select(b){palrow.querySelectorAll('.pig').forEach(x=>x.classList.toggle('on',x===b));current={rgb:hex2rgb(b.dataset.c),a:+b.dataset.a};sample.style.color=rgba(current.rgb,current.a)}
+PALETTE.forEach(c=>palrow.append(swatch(hex2rgb(c))));
+select(palrow.querySelector('.pig'));
+
+/* ---------- open / close ---------- */
+const ov=$('ov');
+const pk={original:$('pkO'),v1:$('pk1'),v2:$('pk2')}[VARIANT];
+function open(){render();ov.classList.add('show');pk.classList.add('show');if(VARIANT==='v1')requestAnimationFrame(()=>requestAnimationFrame(()=>pk.classList.add('up')))}
+function close(){ov.classList.remove('show');if(VARIANT==='v1'){pk.classList.remove('up');setTimeout(()=>pk.classList.remove('show'),250)}else pk.classList.remove('show')}
+function apply(){const c=rgb(),b=swatch(c,S.a);b.classList.add('new');$('addColor').after(b);select(b);palrow.parentElement.scrollLeft=0;close()}
+$('addColor').onclick=open;ov.onclick=close;
+
+/* ---------- generic drag ---------- */
+function drag(el,fn){el.addEventListener('pointerdown',e=>{e.preventDefault();el.setPointerCapture(e.pointerId);fn(e);const mv=ev=>fn(ev),up=()=>{el.removeEventListener('pointermove',mv);el.removeEventListener('pointerup',up);el.removeEventListener('pointercancel',up)};el.addEventListener('pointermove',mv);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up)})}
+function slider(el,get,set){drag(el,e=>{const r=el.getBoundingClientRect();set(clamp((e.clientX-r.left)/r.width,0,1));render()});return()=>{el.querySelector('.thumb').style.left=get()*100+'%'}}
+function svBox(el){drag(el,e=>{const r=el.getBoundingClientRect();S.s=clamp((e.clientX-r.left)/r.width,0,1);S.v=1-clamp((e.clientY-r.top)/r.height,0,1);render()});return()=>{el.style.backgroundColor=hueHex();const c=el.querySelector('.svc');c.style.left=S.s*100+'%';c.style.top=(1-S.v)*100+'%';c.style.background=hex(rgb())}}
+function numField(input,get,set,max){input.addEventListener('focus',()=>input.select());const commit=()=>{const n=parseFloat(input.value);if(!isNaN(n))set(clamp(Math.round(n),0,max));render()};input.addEventListener('change',commit);input.addEventListener('keydown',e=>{if(e.key==='Enter'){commit();input.blur()}});return()=>{if(document.activeElement!==input)input.value=get()}}
+function presets(row){row.innerHTML=PRESETS.map(c=>`<button class="pre" style="background:${c}" data-c="${c}" aria-label="Preset ${c}"></button>`).join('');row.querySelectorAll('.pre').forEach(b=>b.onclick=()=>{setRGB(...hex2rgb(b.dataset.c));render()});return()=>{const h=hex(rgb());row.querySelectorAll('.pre').forEach(b=>b.classList.toggle('on',b.dataset.c===h))}}
+
+const views=[];
+const render=()=>views.forEach(f=>f());
+
+/* channel definitions */
+const CH={
+  rgb:[['R',255,i=>i],['G',255,i=>i],['B',255,i=>i]],
+  hsb:[['H',360],['S',100],['B',100]]
+};
+function getCh(m,i){if(m==='rgb')return rgb()[i];return Math.round([S.h,S.s*100,S.v*100][i])}
+function setCh(m,i,n){if(m==='rgb'){const c=rgb();c[i]=n;setRGB(...c)}else{if(i===0)S.h=n%360===0&&n?359.9:n;if(i===1)S.s=n/100;if(i===2)S.v=n/100}}
+function chBar(m,i){const c=rgb();
+  if(m==='hsb'){if(i===0)return'linear-gradient(90deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)';if(i===1)return`linear-gradient(90deg,${hex(hsv2rgb(S.h,0,S.v))},${hex(hsv2rgb(S.h,1,S.v))})`;return`linear-gradient(90deg,#000,${hex(hsv2rgb(S.h,S.s,1))})`}
+  const a=[...c],b=[...c];a[i]=0;b[i]=255;return`linear-gradient(90deg,${hex(a)},${hex(b)})`}
+
+/* ---------- ORIGINAL ---------- */
+if(VARIANT==='original'){
+  const wheel=$('oWheel'),dia=$('oDia'),hc=$('oHc'),sc=$('oSc');
+  let target=null;
+  drag(wheel,e=>{const r=wheel.getBoundingClientRect(),k=r.width/180,x=(e.clientX-r.left)/k-90,y=(e.clientY-r.top)/k-90;
+    if(e.type==='pointerdown')target=Math.hypot(x,y)>66?'ring':'dia';
+    if(target==='ring'){S.h=(Math.atan2(x,-y)*180/Math.PI+360)%360}
+    else{const c=Math.SQRT1_2,u=(x*c+y*c),w=(-x*c+y*c);S.s=clamp((u+44)/88,0,1);S.v=1-clamp((w+44)/88,0,1)}
+    render()});
+  views.push(()=>{const a=S.h*Math.PI/180;hc.style.left=90+80*Math.sin(a)+'px';hc.style.top=90-80*Math.cos(a)+'px';hc.style.background=hueHex();
+    dia.style.backgroundColor=hueHex();const u=S.s*88-44,w=(1-S.v)*88-44,c=Math.SQRT1_2;sc.style.left=90+(u-w)*c+'px';sc.style.top=90+(u+w)*c+'px';sc.style.background=hex(rgb());
+    $('oPrev').style.background=rgba(rgb(),S.a)});
+  const grid=$('oGrid');
+  grid.innerHTML=PRESETS.map(c=>`<button class="pre" style="background:${c}" data-c="${c}" aria-label="Preset ${c}"></button>`).join('')+'<button class="pre" style="background:#000" aria-label="Empty slot, tap to save current color"></button>'.repeat(24);
+  grid.querySelectorAll('button.pre').forEach(b=>b.onclick=()=>{
+    if(!b.dataset.c){const h=hex(rgb());b.dataset.c=h;b.style.background=h;b.setAttribute('aria-label','Saved '+h);render();return}
+    setRGB(...hex2rgb(b.dataset.c));render()});
+  views.push(()=>{const h=hex(rgb());grid.querySelectorAll('button.pre').forEach(b=>b.classList.toggle('on',b.dataset.c===h))});
+  const ICON={grid:'<svg viewBox="0 0 20 20" fill="none" stroke="#fff" stroke-width="1.5"><rect x="3" y="3" width="5.5" height="5.5" rx="1.5"/><rect x="11.5" y="3" width="5.5" height="5.5" rx="1.5"/><rect x="3" y="11.5" width="5.5" height="5.5" rx="1.5"/><rect x="11.5" y="11.5" width="5.5" height="5.5" rx="1.5"/></svg>',
+    sl:'<svg viewBox="0 0 20 20" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round"><rect x="2.5" y="2.5" width="15" height="15" rx="4"/><path d="M6 7.5h8M6 12.5h8"/><circle cx="8" cy="7.5" r="1.5" fill="#0f0f0f"/><circle cx="12" cy="12.5" r="1.5" fill="#0f0f0f"/></svg>'};
+  let view='grid',mode='hsb';
+  const setView=()=>{$('oMode').innerHTML=ICON[view==='grid'?'grid':'sl'];grid.style.display=view==='grid'?'flex':'none';$('oSl').style.display=view==='grid'?'none':'block'};
+  $('oMode').onclick=()=>{view=view==='grid'?'sl':'grid';setView()};setView();
+  const rows=$('oRows');let rowViews=[];
+  function build(){rows.innerHTML=CH[mode].map(([l],i)=>`<div class="orow"><div class="lab"><span>${l}</span><span class="v"></span></div><div class="ctl"><button data-d="-1" aria-label="Decrease ${l}"><svg width="16" height="16" viewBox="0 0 16 16" stroke="#fff" stroke-width="1.5" stroke-linecap="round"><path d="M3 8h10"/></svg></button><div class="trk"><div class="bar"></div><div class="thumb" style="background:#fff"></div></div><button data-d="1" aria-label="Increase ${l}"><svg width="16" height="16" viewBox="0 0 16 16" stroke="#fff" stroke-width="1.5" stroke-linecap="round"><path d="M3 8h10M8 3v10"/></svg></button></div></div>`).join('');
+    rowViews=[...rows.children].map((row,i)=>{const max=CH[mode][i][1],trk=row.querySelector('.trk');
+      const upd=slider(trk,()=>getCh(mode,i)/max,f=>setCh(mode,i,Math.round(f*max)));
+      row.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{setCh(mode,i,clamp(getCh(mode,i)+ +b.dataset.d,0,max));render()});
+      return()=>{upd();row.querySelector('.v').textContent=getCh(mode,i);trk.querySelector('.bar').style.background=chBar(mode,i)}})}
+  views.push(()=>rowViews.forEach(f=>f()));
+  document.querySelectorAll('.omode button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;document.querySelectorAll('.omode button').forEach(x=>x.classList.toggle('on',x===b));build();render()});
+  build();
+  $('oX').onclick=close;$('oOk').onclick=apply;
+}
+
+/* ---------- shared for V1 / V2 ---------- */
+function common(p){
+  views.push(svBox($(p+'sv')));
+  views.push(slider($(p+'hue'),()=>S.h/360,f=>S.h=Math.min(f*360,359.9)));
+  views.push(slider($(p+'op'),()=>S.a,f=>S.a=Math.round(f*100)/100));
+  const opv=$(p+'opv');const of=numField(opv,()=>Math.round(S.a*100),n=>S.a=n/100,100);
+  opv.addEventListener('focus',()=>{opv.value=Math.round(S.a*100);opv.select()});
+  views.push(()=>{if(document.activeElement!==opv)opv.value=Math.round(S.a*100)+'%'});
+  views.push(presets($(p+'pre')));
+  $(p+'X').onclick=close;$(p+'ok').onclick=apply;
+}
+
+/* ---------- VARIANT 1 ---------- */
+if(VARIANT==='v1'){
+  common('v1');let mode='rgb',fv=[];
+  const vals=$('v1vals');
+  function build(){vals.innerHTML=CH[mode].map(([l])=>`<label class="fld"><b>${l}</b><input inputmode="numeric" aria-label="${l}"></label>`).join('');
+    fv=[...vals.querySelectorAll('input')].map((inp,i)=>numField(inp,()=>getCh(mode,i),n=>setCh(mode,i,n),CH[mode][i][1]))}
+  views.push(()=>fv.forEach(f=>f()));
+  $('v1seg').querySelectorAll('button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;$('v1seg').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));build();render()});
+  build();
+}
+
+/* ---------- VARIANT 2 ---------- */
+if(VARIANT==='v2'){
+  common('v2');
+  const box=$('v2rgb');
+  box.innerHTML=['R','G','B'].map(l=>`<div class="srow"><div class="lab">${l}</div><div class="ctl"><div class="trk"><div class="bar"></div><div class="thumb"></div></div><span class="num"></span></div></div>`).join('');
+  [...box.children].forEach((row,i)=>{const trk=row.querySelector('.trk');trk.querySelector('.bar').style.background=['#f00','#0f0','#00f'][i];
+    const upd=slider(trk,()=>rgb()[i]/255,f=>setCh('rgb',i,Math.round(f*255)));
+    views.push(()=>{upd();row.querySelector('.num').textContent=rgb()[i]})});
+  $('v2seg').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('v2seg').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));box.style.display=b.dataset.m==='rgb'?'':'none'});
+}
+
+/* ---------- target colour for the matching task (#a / #b / #c) ---------- */
+const TARGETS={a:'#ad664e',b:'#4ead96',c:'#964ead'};
+function showTarget(){const t=TARGETS[location.hash.slice(1)],el=$('target');el.style.display=t?'block':'none';if(t)el.style.background=t}
+addEventListener('hashchange',showTarget);showTarget();
+
+/* ---------- fit to screen ---------- */
+const stage=$('stage'),phone=$('phone');
+function fit(){const W=innerWidth,H=innerHeight;let w,h,k;
+  if(W<600){k=Math.min(W/375,H/700);w=W/k;h=H/k;stage.classList.remove('framed')}
+  else{h=812;w=375;k=Math.min(1,(H-60)/h);stage.classList.add('framed')}
+  phone.style.width=w+'px';phone.style.height=h+'px';phone.style.transform=`scale(${k})`;phone.style.flex='none'}
+addEventListener('resize',fit);fit();
+render();
+}
+</script>
+</body>
+</html>
