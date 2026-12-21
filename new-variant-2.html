@@ -216,9 +216,10 @@ select(palrow.querySelector('.pig[data-c]'));
 
 /* open / close */
 const ov=$('ov'),pk={v1:$('pk1'),v2:$('pk2')}[VARIANT];
-let isOpen=false;
+let isOpen=false,live=false;
 function open(){if(isOpen)return;isOpen=true;
   if(current.a>0){setRGB(...current.rgb);S.a=current.a}
+  if(VARIANT==='v2'){live=false;if(S.s===0||S.v===0){S.s=1;S.v=1}}
   render();ov.classList.add('show');pk.classList.add('show');
   if(VARIANT==='v2'){requestAnimationFrame(()=>requestAnimationFrame(()=>{pk.classList.add('up');relayout()}))}}
 function close(){if(!isOpen)return;isOpen=false;ov.classList.remove('show');
@@ -297,7 +298,8 @@ if(VARIANT==='v2'){
   views.push(()=>{if(document.activeElement!==opv)opv.value=Math.round(S.a*100)+'%'});
   views.push(()=>{$('v2dot').style.background=rgba(rgb(),S.a)});
   /* live preview on the canvas while the sheet is open */
-  views.push(()=>{if(isOpen)sample.style.color=rgba(rgb(),S.a)});
+  pk.addEventListener('pointerdown',()=>{live=true},true);pk.addEventListener('change',()=>{live=true},true);
+  views.push(()=>{if(isOpen&&live)sample.style.color=rgba(rgb(),S.a)});
   const fmt=$('v2fmt');let mode='hsb',fv=[];
   function build(){fv=[];
     if(mode==='rgb'){
